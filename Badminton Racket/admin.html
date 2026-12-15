@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div id="loginBox" class="loginwrap"><div class="login">
+    <h2> Carreon's <span>Racket Shop</span></h2>
+    <p>Sign in to manage your shop</p>
+    <input id="user" placeholder="Username">
+    <input id="pass" type="password" placeholder="Password">
+    <button id="loginBtn" class="primary">Login</button>
+  </div></div>
+
+  <div id="app" class="hidden">
+    <aside class="side">
+      <h2> Carreon's <span>Racket Shop</span></h2>
+      <nav id="nav">
+        <button data-t="dash"> Dashboard</button>
+        <button data-t="prod"> Products</button>
+        <button data-t="ord"> Orders</button>
+        <button data-t="rev"> Reviews</button>
+        <button data-t="set"> Settings</button>
+      </nav>
+      <a href="index.html" target="_blank"> View Store</a>
+      <button id="logout"> Logout</button>
+    </aside>
+    <main><div id="view"></div></main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="product.js"></script>
+  <script src="app.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

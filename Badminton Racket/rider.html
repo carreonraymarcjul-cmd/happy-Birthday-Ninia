@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rider - Carreon's Racket Shop</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{--brand:#0f9d58;--dark:#06241a;--accent:#ffd23f;--ink:#14231c;--muted:#5d6f66;--bg:#f2f7f4}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
+    .hidden{display:none!important}
+    header{background:linear-gradient(110deg,#06241a,#0d4a33);color:#fff;padding:14px 20px;border-bottom:3px solid var(--accent);display:flex;align-items:center;gap:12px}
+    header h1{font-size:19px;flex:1}header h1 span{color:var(--accent);font-weight:400}
+    button{cursor:pointer;font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;background:#e4ece7;color:var(--ink)}
+    button:hover{filter:brightness(.96)}
+    .go{background:var(--brand);color:#fff}.done{background:var(--accent);color:#111}.out{background:rgba(255,255,255,.18);color:#fff;padding:7px 12px}
+    input{width:100%;padding:12px;border:1.5px solid #d3dfd8;border-radius:12px;font:inherit}
+    .login{max-width:360px;margin:70px auto;background:#fff;padding:28px;border-radius:20px;box-shadow:0 14px 40px rgba(6,36,26,.18);display:flex;flex-direction:column;gap:12px;border-top:6px solid var(--accent)}
+    main{max-width:760px;margin:0 auto;padding:18px}
+    .note{background:#fff8dc;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+    .card{background:#fff;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 2px 12px rgba(6,36,26,.1)}
+    .row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    .tag{background:#dbeafe;color:#1e40af;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700}
+    .tag.ok{background:#dcfce7;color:#166534}
+    .info{margin:10px 0;display:grid;gap:6px;font-size:14px}.info small{color:var(--muted);display:block}
+    .cod{background:var(--accent);color:#111;border-radius:8px;padding:2px 8px;font-weight:800;font-size:12px}
+    ul{margin:8px 0 8px 18px;font-size:14px}
+    .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btns button,.btns a{flex:1;min-width:140px;text-align:center}
+    a.btn{background:#e4ece7;color:var(--ink);text-decoration:none;font-weight:700;border-radius:12px;padding:10px 14px}
+    .live{font-size:13px;color:var(--brand);font-weight:700;margin-top:8px}
+    .empty{text-align:center;color:var(--muted);padding:40px}
+    .map{height:220px;border-radius:14px;margin-top:10px;overflow:hidden}
+    .pin{width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;background:#0f9d58;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);font-size:18px}
+    .pin.rider{background:#ffd23f}.pin span{transform:rotate(45deg);display:block;line-height:1}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,30px);background:#06241a;color:#fff;padding:12px 22px;border-radius:30px;opacity:0;transition:.3s;pointer-events:none}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+  </style>
+</head>
+<body>
+  <header><h1>Carreon's <span>Rider</span></h1><button id="logout" class="out hidden">Logout</button></header>
+
+  <div id="loginBox" class="login">
+    <h2>Rider login</h2><small>Sign in to see your deliveries.</small>
+    <input id="user" placeholder="Rider username">
+    <input id="pass" type="password" placeholder="Password">
+    <button class="go" id="loginBtn">Login</button>
+  </div>
+
+  <main id="app" class="hidden">
+    <div class="note">Only the rider can mark an order as <b>delivered</b>. Press <b>Start delivery</b> so the buyer can follow you on the map. No GPS on this device? Use <b>Test trip</b>.</div>
+    <div id="list"></div>
+  </main>
+  <div id="toast" class="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="product.js"></script>
+  <script src="app.js"></script>
+  <script>
+  const $ = id => document.getElementById(id);
+  const RU = () => localStorage.getItem("shop_rider_user") || "rider";
+  const RP = () => localStorage.getItem("shop_rider_pass") || "rider123";
+  const me = () => sessionStorage.getItem("rider");
+  const watch = {}, sim = {}, maps = {};
+  function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove("show"), 2200); }
+
+  function showApp() {
+    const on = !!me();
+    $("loginBox").classList.toggle("hidden", on); $("app").classList.toggle("hidden", !on); $("logout").classList.toggle("hidden", !on);
+    if (on) render();
+  }
+  $("loginBtn").onclick = login; $("pass").onkeydown = e => { if (e.key === "Enter") login(); };
+  function login() {
+    if ($("user").value.trim() === RU() && $("pass").value === RP()) { sessionStorage.setItem("rider", RU()); showApp(); }
+    else toast("Wrong username or password");
+  }
+  $("logout").onclick = () => { Object.keys(watch).forEach(stop); sessionStorage.removeItem("rider"); showApp(); };
+
+  const orders = () => get(KEY.o, []);
+  function save(list) { set(KEY.o, list); }
+  function find(id) { const l = orders(); return [l, l.find(x => x.id === id)]; }
+
+  function render() {
+    if (!me()) return;
+    Object.keys(maps).forEach(k => { maps[k].remove(); delete maps[k]; });
+    const mine = orders().filter(o => o.status === "Shipped");
+    $("list").innerHTML = mine.map(o => {
+      const b = o.location && o.location.lat != null, r = o.rider, active = !!(watch[o.id] || sim[o.id]);
+      return `<div class="card">
+        <div class="row"><b>${esc(o.id)}</b><span class="tag">To deliver</span></div>
+        <div class="info">
+          <div><small>Customer</small><b>${esc(o.customer)}</b> &middot; <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>
+          <div><small>Delivery address</small>${esc(o.address)}</div>
+          <div><small>Payment</small>${o.pay === "Cash on Delivery" ? `<span class="cod">COD</span> Collect ${peso(o.total)}` : esc(o.pay) + " (already paid)"}</div>
+        </div>
+        <ul>${(o.items || []).map(i => `<li>${esc(i.name)}${i.qty > 1 ? " x" + i.qty : ""}</li>`).join("")}</ul>
+        ${b ? `<div class="map" id="m_${o.id}"></div>` : "<small>The buyer did not share a GPS location.</small>"}
+        <div class="live">${active ? "Sharing live location" : r && r.started ? "Delivery started (tap Start delivery to share GPS again)" : ""}${r && r.lat != null ? " &middot; last sent " + fmtTime(r.ts) : ""}</div>
+        <div class="btns">
+          <button class="go" onclick="start('${o.id}')">${active ? "Sharing..." : "Start delivery"}</button>
+          ${b ? `<button onclick="simulate('${o.id}')">Test trip</button>
+          <a class="btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${o.location.lat},${o.location.lng}">Open in Maps</a>` : ""}
+        </div>
+        <div class="btns"><button class="done" onclick="delivered('${o.id}')">Order has been delivered</button></div>
+      </div>`;
+    }).join("") || '<p class="empty">No orders to deliver right now.<br>Orders appear here when the admin sets them to <b>Shipped</b>.</p>';
+    mine.forEach(o => drawMap(o));
+  }
+
+  function drawMap(o) {
+    const el = $("m_" + o.id); if (!el || typeof L === "undefined") return;
+    const b = [o.location.lat, o.location.lng], m = L.map(el).setView(b, 15); maps[o.id] = m;
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(m);
+    const pin = (e, c) => L.divIcon({ className: "", html: `<div class="pin ${c}"><span>${e}</span></div>`, iconSize: [38, 38], iconAnchor: [19, 34] });
+    L.marker(b, { icon: pin("📍", "") }).addTo(m);
+    if (o.rider && o.rider.lat != null) { const p = [o.rider.lat, o.rider.lng]; L.marker(p, { icon: pin("🛵", "rider") }).addTo(m); m.fitBounds(L.latLngBounds([p, b]).pad(0.3)); }
+  }
+
+  // ---- start delivery: tell the buyer, then share GPS ----
+  function start(id) {
+    const [l, o] = find(id); if (!o) return;
+    if (!o.rider || !o.rider.started) {
+      o.rider = { name: me(), lat: null, lng: null, ts: Date.now(), started: true };
+      (o.history = o.history || []).push({ status: "Shipped", loc: "Rider " + me() + " is on the way to you", ts: Date.now() });
+      save(l);
+    }
+    if (!navigator.geolocation) { toast("GPS is not available here. Use Test trip."); return render(); }
+    if (!watch[id]) watch[id] = navigator.geolocation.watchPosition(
+      p => push(id, p.coords.latitude, p.coords.longitude),
+      e => toast("GPS error: " + e.message), { enableHighAccuracy: true, maximumAge: 3000 });
+    toast("Sharing your live location"); render();
+  }
+  function push(id, lat, lng) {
+    const [l, o] = find(id);
+    if (!o || o.status !== "Shipped") return stop(id);
+    o.rider = { ...(o.rider || {}), name: me(), lat, lng, ts: Date.now(), started: true };
+    save(l);
+  }
+  function stop(id) {
+    if (watch[id] != null) { navigator.geolocation.clearWatch(watch[id]); delete watch[id]; }
+    if (sim[id]) { clearInterval(sim[id]); delete sim[id]; }
+  }
+  // ---- test trip: rider drives from ~1.5 km away to the buyer ----
+  function simulate(id) {
+    const [l, o] = find(id); if (!o || !o.location) return;
+    if (sim[id]) return toast("Test trip already running");
+    start(id);
+    const b = o.location, steps = 30; let i = 0;
+    sim[id] = setInterval(() => {
+      const t = i / steps, k = 1 - t;
+      push(id, b.lat + 0.012 * k, b.lng + 0.012 * k);
+      if (++i > steps) { clearInterval(sim[id]); delete sim[id]; toast("Test trip finished. Press Order has been delivered."); }
+      if (i % 5 === 0) render();
+    }, 1500);
+  }
+  // ---- the ONLY place an order can become Delivered ----
+  function delivered(id) {
+    if (!confirm("Confirm: this order has been delivered to the customer?")) return;
+    const [l, o] = find(id); if (!o) return;
+    stop(id);
+    o.status = "Delivered"; o.deliveredAt = new Date().toISOString(); o.deliveredBy = me();
+    (o.history = o.history || []).push({ status: "Delivered", loc: "Delivered by rider " + me(), ts: Date.now() });
+    save(l); toast("Order marked as delivered. The customer can now review."); render();
+  }
+  window.addEventListener("storage", render);
+  setInterval(() => { if (me() && !Object.keys(watch).length && !Object.keys(sim).length) render(); }, 6000);
+  showApp();
+  </script>
+</body>
+</html>
