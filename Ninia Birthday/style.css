@@ -1,0 +1,209 @@
+
+/* BASIC SETTINGS */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #ffe1ed, #fff5f9);
+    color: #a34f76;
+    min-height: 100vh;
+}
+
+/* HIDE ELEMENTS */
+.hidden {
+    display: none !important;
+}
+
+/* MAIN CONTAINER */
+.container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+}
+
+/* MAIN CARD */
+.card {
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    padding: 45px 30px;
+    border-radius: 30px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(214, 112, 157, 0.2);
+    animation: appear 0.8s ease;
+}
+
+/* WELCOME SCREEN */
+.bow {
+    font-size: 70px;
+    animation: bounce 2s infinite;
+}
+
+.subtitle {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: #d8759f;
+    margin: 20px 0 10px;
+    font-weight: bold;
+}
+
+h1 {
+    color: #dc79a3;
+    font-size: 38px;
+    margin: 15px 0;
+}
+
+.description {
+    line-height: 1.8;
+    margin: 20px 0 30px;
+    color: #98617a;
+}
+
+/* BUTTON */
+button {
+    border: none;
+    padding: 15px 28px;
+    border-radius: 30px;
+    background: linear-gradient(135deg, #f39cbe, #dd72a0);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 7px 20px rgba(220, 114, 160, 0.3);
+}
+
+button:hover {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 10px 25px rgba(220, 114, 160, 0.4);
+}
+
+.footer-text {
+    margin-top: 25px;
+    font-size: 13px;
+    color: #c18aa3;
+}
+
+/* BIRTHDAY MESSAGE */
+.message-card {
+    max-width: 550px;
+}
+
+.cake {
+    font-size: 75px;
+    animation: bounce 2s infinite;
+}
+
+.message {
+    margin: 25px 0;
+    line-height: 1.9;
+    color: #98617a;
+}
+
+.message p {
+    margin-bottom: 15px;
+}
+
+.message h3 {
+    color: #d8759f;
+    margin: 20px 0;
+}
+
+.message-card h2 {
+    color: #d8759f;
+    margin: 10px 0;
+}
+
+.signature {
+    font-style: italic;
+    color: #d8759f;
+    margin-top: 20px;
+}
+
+/* FINAL MESSAGE */
+.final-message {
+    margin-top: 30px;
+    padding: 20px;
+    background: #fff0f6;
+    border-radius: 20px;
+    animation: appear 0.7s ease;
+}
+
+.final-message h2 {
+    color: #dc79a3;
+}
+
+.final-message p {
+    line-height: 1.8;
+    margin: 15px 0;
+}
+
+.final-message h1 {
+    font-size: 28px;
+}
+
+/* FLOATING HEARTS */
+.hearts {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.heart {
+    position: absolute;
+    bottom: -30px;
+    animation: floatUp 5s linear forwards;
+}
+
+/* ANIMATIONS */
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-12px);
+    }
+}
+
+@keyframes floatUp {
+    to {
+        transform: translateY(-110vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 500px) {
+    .card {
+        padding: 35px 20px;
+    }
+
+    h1 {
+        font-size: 30px;
+    }
+
+    .message {
+        font-size: 14px;
+    }
+}
